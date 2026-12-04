@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start here — Blog Map</title>
-<meta name="description" content="Who I am and what this blog covers.">
+<title>Start here: a Raspberry Pi, four hard drives and 4:30 a.m. — palash3.dev</title>
+<meta name="description" content="My first post: a home lab media server, a forgotten password, dark Ethernet lights, low voltage, and a VM that saved the night.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -25,6 +25,7 @@
   .meta { font-size: 14px; opacity: .95; }
   article { max-width: 760px; margin: 0 auto; padding: 36px 20px 80px; font-size: 18px; line-height: 1.7; }
   article h2 { font-size: 24px; margin: 40px 0 8px; line-height: 1.3; }
+  ul.lessons li { margin: 6px 0; }
   pre { background: #0F172A; color: #E2E8F0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; font: 14px/1.6 "JetBrains Mono", ui-monospace, monospace; }
   code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .9em; }
   .note { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #F8F9FA; font-size: 16px; }
@@ -45,29 +46,85 @@
 <div class="band">
   <div class="in">
     <div class="crumb">Packet Park · About</div>
-    <h1>Start here: who I am and what this blog covers</h1>
-    <div class="meta">[Your name] · [Date]</div>
+    <h1>Start here: a Raspberry Pi, four hard drives and 4:30 a.m.</h1>
+    <div class="meta">Palash · 5 December 2026</div>
   </div>
 </div>
 
 <article>
-  <p>[Write your introduction here: who you are, what you work on, and why you started this blog.]</p>
+  <p>This feels like the perfect way to start it. It's 4:30 in the morning, I'm writing this with Claude, and my Mac is full. No space left. I need to get rid of some stuff.</p>
 
-  <h2>What you'll find on the map</h2>
-  <p>Each neighbourhood on the front page is a topic:</p>
-  <ul>
-    <li><strong>RDMA Quarter</strong>: RoCE v2 fundamentals and NIC setup</li>
-    <li><strong>Lossless District</strong>: PFC, ECN and congestion</li>
-    <li><strong>Switch Yard</strong>: switch configuration</li>
-    <li><strong>Storage Bay</strong>: storage networking at scale</li>
-    <li><strong>Cluster Town</strong>: running VMs and clusters over RDMA</li>
+  <h2>The plan</h2>
+  <p>The obvious move is to dump everything onto my external hard drives. Except the drives are NTFS, and my Mac is a Mac. It can read them but not write to them, unless I pay something like ₹3,000 for a driver. And I'm an engineer. I shouldn't buy software. I should write it. Hee hee.</p>
+  <p>So I do what every engineer does and turn it into a project. I have a Raspberry Pi, a BeagleBone and a few hard drives lying around. Why not a home lab? Hook the drives up to the Pi, make it a little media server, and copy everything off the Mac onto it. Free space and a home lab in one go. Simple.</p>
+
+  <h2>Problem one: who remembers passwords?</h2>
+  <p>I connect the drives to the Pi and try to get in. I can't. The last time I booted this thing was about three months ago, and I've forgotten the password.</p>
+  <p>What next? I go back to my Mac, put the Pi's SD card in, open Claude and ask, "Hey, how can you help me here?" Claude digs through the card and says, "This system has a static IP of <code>192.168.1.50</code>, which you already set." Oh yeah. I remember the <code>cmdline.txt</code> file. I remember now.</p>
+
+  <h2>Problem two: the cable that should have worked</h2>
+  <p>Okay, I'll just connect to it directly. Pi into an Ethernet cable, Ethernet into a USB adapter, USB into a USB-C adapter, USB-C into the Mac. Easy, right? Things should have lined up and I should have been able to log straight in.</p>
+  <p>That was not the case.</p>
+  <p>What next? I have a Pi and I have a monitor, so let me find my HDMI cable. I plug it in while the Pi is already on, and nothing comes up. That's when I remember that HDMI has to be connected <em>before</em> the Pi boots. So I unplug it, plug it back in, and I see some light. All good. The Pi boots, takes about four minutes, and shows... nothing.</p>
+  <p>I look at the board. The Ethernet port has those little lights that usually blink, and nothing is blinking. And the whole thing goes through a chain of adapters into USB-C, so I'm not even sure there's a data path from here to there. Annoying.</p>
+
+  <h2>Problem three: Wi-Fi that may not exist</h2>
+  <p>Claude says, "Hey, this version of the Raspberry Pi has Wi-Fi." I scramble through the spec sheet and can't find it anywhere. But the little text does say AI can make mistakes, so maybe this is one of them.</p>
+  <p>I try anyway. My router is dual band, so I point the Pi at the 2.4 GHz network instead of the 5G one, have Claude write the Wi-Fi config into the network settings on the card, cross my fingers and boot it up. Nothing. I can see the screen this time, but I don't have a keyboard or a mouse, so I can't do anything with it.</p>
+
+  <h2>Finally, a ping</h2>
+  <p>What next? Forget the adapters. I plug the Pi's Ethernet cable straight into my Wi-Fi router, start a ping from my Mac, come back, and voilà:</p>
+  <pre><code>ping 192.168.1.50</code></pre>
+  <p>It answers. Perfect. This is absolutely perfect, exactly what I was waiting for. My Raspberry Pi is up and has an IP.</p>
+  <p>And now I want to log in, and I still can't remember the password.</p>
+  <p>Can I try the default password? Claude says no: newer Raspberry Pi images make you set your own user and password when you write the image, and I remember now that the new imager asked me exactly that. Pretty annoying. Fine, give me the solution. The plan: reset the password from the SD card itself. So it's card out of the Pi, into the Mac, change the password, card back in, Pi back on the router. I do that. It works. I can SSH in. Perfect.</p>
+
+  <h2>Where are my hard drives?</h2>
+  <p>Next step: the drives. I plug one into the Pi, run <code>lsblk</code>, find the UUID, mount it, and add an <code>fstab</code> entry so it mounts automatically on boot:</p>
+  <pre><code>lsblk -f                      # find the drive and its UUID
+sudo mkdir -p /mnt/media1
+sudo mount UUID=&lt;your-uuid&gt; /mnt/media1
+
+# /etc/fstab
+UUID=&lt;your-uuid&gt;  /mnt/media1  ntfs-3g  defaults,nofail  0  0</code></pre>
+  <p>I feel very proud to be a storage engineer right now. I know all this, the fstab entries and everything. I'm feeling on top of the world.</p>
+  <p>I have four hard drives, so let me connect another one. I plug it in and hear a sound: a squeak, the drive spinning up, then not spinning. Spinning, not spinning. Okay, let it be. Give it two minutes to settle; it's going through a lot. After a few minutes the noise stops. Okay, let's go.</p>
+
+  <h2>Not enough voltage</h2>
+  <p>Now the real job: copy files from my Mac to the Pi and finally free up some space. I start an <code>rsync</code> job. Three minutes go by and it just stops.</p>
+  <p>Did I just ruin my hard drive?</p>
+  <p>Claude says to look at <code>dmesg</code>. Sure. I look at <code>dmesg</code>, and there it is: not enough voltage. A warning about every 20 seconds, five of them already.</p>
+  <pre><code>dmesg | grep -i voltage</code></pre>
+  <p>I check the drives and they look okay. So that's the problem. I was using a 10 W charger, which was supposedly fine, and the cable seemed fine too. It charges my PS4 controller. But one drive, a 2 TB Seagate, kept triggering the low-voltage warning, while the other Seagate worked without complaint.</p>
+  <p>I turn everything off, reboot, and bring it back with only the 2 TB drive plugged in. It looks fine. I try the copy again. Low voltage again. I cancel the job, unplug everything, and sit there contemplating my options. Should I buy a Windows PC? Has it really come to this?</p>
+
+  <h2>The thing that clicked</h2>
+  <p>Every time I asked AI, the answer was "just download the NTFS driver." I don't want to. And then it clicks: I can spin up a Linux VM on my Mac, pass the hard drive through to it, mount it inside the VM, and copy from my Mac straight to the drive. No Pi, no power problems, no paid driver.</p>
+  <p>I put together a few scripts, start it up, and it's copying. I feel like I've achieved something.</p>
+
+
+  <p>The speed is okay, around 15 to 20 MB/s. I was expecting 80 since it's USB-C and blah blah, whatever. But it's working, and things are heading in some direction.</p>
+
+  <h2>The twist</h2>
+  <p>Then I look at one of the drives. It looks new. I connect it to the Mac: an empty 2 TB drive. I bought it the <em>last</em> time I did this whole exercise, precisely so I could copy everything off the 1 TB drive onto the 2 TB, reformat, and copy it back.</p>
+  <p>So I had already planned for this. And here I am, doing the same thing again.</p>
+
+  <h2>Why I needed the space tonight</h2>
+  <p>Oh, and why was clearing out the Mac so urgent at 4:30 a.m.? Because I want to build something cool: an application that needs some room to work, and Claude wants 17 GB of free space on my machine. Okay, Claude. Take it all.</p>
+  <p>Let's see how it goes.</p>
+
+  <h2>What I learned before sunrise</h2>
+  <ul class="lessons">
+    <li>Write your passwords down. Past you is not as memorable as you think.</li>
+    <li>If you set a static IP, it's sitting in <code>cmdline.txt</code> on the SD card.</li>
+    <li>Plug HDMI in before the Pi boots, not after.</li>
+    <li>A chain of adapters is not a network. When in doubt, go straight into the router.</li>
+    <li>Spinning hard drives on a Pi need real power. If copies stall, check <code>dmesg</code> for voltage warnings.</li>
+    <li>A Linux VM is a free NTFS driver.</li>
   </ul>
 
-  <h2>How code looks in a post</h2>
-  <pre><code># example: put commands or config here
-show interface ethernet 1/1 counters</code></pre>
-
-  <p class="note">This page is the template for every post. Copy it, rename it (for example <code>posts/tuning-pfc-and-ecn.html</code>), change the text, then set that post's <code>url</code> in <code>index.html</code> so its pin links here.</p>
+  <h2>What's on the map</h2>
+  <p>Not every post will be a 4 a.m. adventure. Most of this map is about the networking I work on: RoCE v2, keeping fabrics lossless with PFC and ECN, switch configuration, and storage at scale. Each neighbourhood on the front page is a topic, and each pin is a post. This one is where it starts.</p>
 </article>
 
 <footer><div class="in"><a href="../">← Back to the map</a></div></footer>

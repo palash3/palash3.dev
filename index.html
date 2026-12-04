@@ -127,13 +127,13 @@
     .about span { display: none; }
     .about { padding: 0 6px; }
     .search { width: calc(100% - 60px); }
-    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 52%; border-radius: 16px 16px 0 0; }
+    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 40%; border-radius: 16px 16px 0 0; }
     #panel.collapsed { height: 56px; max-height: 56px; }
     .toggle { display: flex; justify-content: center; padding: 6px 0 0; }
     .toggle button { width: 100%; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
     .toggle i { width: 40px; height: 4px; border-radius: 2px; background: #DADCE0; display: block; }
-    .ctrls { bottom: calc(52% + 16px); }
-    .zlevel { bottom: calc(52% + 170px); }
+    .ctrls { bottom: calc(40% + 16px); }
+    .zlevel { bottom: calc(40% + 170px); }
     .scale, .pin .lbl { display: none; }
     .pin.sel .lbl { display: block; }
   }
@@ -221,7 +221,7 @@ const districtLabels = [
   { text: 'Lossless District', x: 64, y: 13 },
   { text: 'Switch Yard',       x: 84, y: 28 },
   { text: 'Packet Park',       x: 64, y: 60 },
-  { text: 'Cluster Town',      x: 46, y: 60 },
+  { text: 'Cluster Town',      x: 46, y: 64 },
   { text: 'Storage Bay',       x: 86, y: 88, water: true }
 ];
 
@@ -361,10 +361,16 @@ function applyView(animate = true) {
   zl.textContent = Math.round(state.zoom * 100) + '%';
   zl.classList.add('show'); clearTimeout(zlTimer); zlTimer = setTimeout(() => zl.classList.remove('show'), 900);
 }
+function phoneInsets() {   // on phones the search bar covers the top and the sheet covers the bottom
+  if (map.clientWidth > 720) return { top: 0, bottom: 0 };
+  const top = $('#top').getBoundingClientRect().bottom;
+  const pr = $('#panel').getBoundingClientRect();
+  return { top, bottom: Math.max(0, map.clientHeight - pr.top) };
+}
 function clampView() {
-  const w = map.clientWidth, h = map.clientHeight;
+  const w = map.clientWidth, h = map.clientHeight, ins = phoneInsets();
   state.tx = Math.min(0, Math.max(w - w * state.zoom, state.tx));
-  state.ty = Math.min(0, Math.max(h - h * state.zoom, state.ty));
+  state.ty = Math.min(ins.top, Math.max(h - ins.bottom - h * state.zoom, state.ty));
 }
 function zoomAt(newZoom, cx, cy, animate = true) {
   newZoom = Math.max(MIN_Z, Math.min(MAX_Z, newZoom));
@@ -376,7 +382,9 @@ function zoomAt(newZoom, cx, cy, animate = true) {
 }
 function viewCenter() {   // centre of the part of the map not covered by the panel
   const w = map.clientWidth, h = map.clientHeight, pw = panelWidth();
-  return { x: pw + (w - pw) / 2, y: pw ? h / 2 : h * 0.25 };
+  if (pw) return { x: pw + (w - pw) / 2, y: h / 2 };
+  const ins = phoneInsets();
+  return { x: w / 2, y: ins.top + (h - ins.top - ins.bottom) / 2 };
 }
 function centerOn(px, py, zoom) {  // px/py: % position on the map
   const w = map.clientWidth, h = map.clientHeight, c = viewCenter();
@@ -386,7 +394,7 @@ function centerOn(px, py, zoom) {  // px/py: % position on the map
   clampView(); applyView();
 }
 function flyTo(p) { centerOn(p.x, p.y, Math.max(state.zoom, 2)); }
-function resetView() { centerOn(64, 46, map.clientWidth > 720 ? START_Z : 1); }  // phones start with the whole map
+function resetView() { if (map.clientWidth > 720) centerOn(64, 46, START_Z); else centerOn(62, 49, 1); }  // phones: centre the pins above the sheet
 
 const zoomStep = (dir) => { const c = viewCenter(); zoomAt(state.zoom * (dir > 0 ? 1.5 : 1 / 1.5), c.x, c.y); };
 $('#zin').onclick = () => zoomStep(1);
@@ -468,7 +476,7 @@ document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]');
   if (!act) return;
   if (act.dataset.act === 'back') select(null);
-  if (act.dataset.act === 'toggle') $('#panel').classList.toggle('collapsed');
+  if (act.dataset.act === 'toggle') { $('#panel').classList.toggle('collapsed'); clampView(); applyView(); }
   if (act.dataset.act === 'share') {
     navigator.clipboard?.writeText(location.href).then(() => { act.textContent = 'Link copied'; setTimeout(() => (act.textContent = 'Copy link'), 1500); });
   }

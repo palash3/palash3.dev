@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here — Blog Map</title>
+<meta name="description" content="Who I am and what this blog covers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F1F1F; --muted: #5F6368; --line: #E6E3DC; --accent: #2563EB; --topic: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: #FFFFFF; }
+  a { color: var(--accent); }
+  header { position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 760px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
+  .back { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 10px; border-radius: 20px; border: 1px solid var(--line);
+    text-decoration: none; font-weight: 600; font-size: 14px; color: var(--ink); }
+  .back:hover { background: #F8F9FA; }
+  .band { background: var(--topic); color: #fff; }
+  .band .in { max-width: 760px; margin: 0 auto; padding: 48px 20px 32px; }
+  .crumb { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 10px 0 12px; }
+  .meta { font-size: 14px; opacity: .95; }
+  article { max-width: 760px; margin: 0 auto; padding: 36px 20px 80px; font-size: 18px; line-height: 1.7; }
+  article h2 { font-size: 24px; margin: 40px 0 8px; line-height: 1.3; }
+  pre { background: #0F172A; color: #E2E8F0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; font: 14px/1.6 "JetBrains Mono", ui-monospace, monospace; }
+  code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .9em; }
+  .note { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #F8F9FA; font-size: 16px; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  footer .in { max-width: 760px; margin: 0 auto; padding: 24px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="back" href="../#about">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      Back to map
+    </a>
+  </div>
+</header>
+
+<div class="band">
+  <div class="in">
+    <div class="crumb">Packet Park · About</div>
+    <h1>Start here: who I am and what this blog covers</h1>
+    <div class="meta">[Your name] · [Date]</div>
+  </div>
+</div>
+
+<article>
+  <p>[Write your introduction here: who you are, what you work on, and why you started this blog.]</p>
+
+  <h2>What you'll find on the map</h2>
+  <p>Each neighbourhood on the front page is a topic:</p>
+  <ul>
+    <li><strong>RDMA Quarter</strong>: RoCE v2 fundamentals and NIC setup</li>
+    <li><strong>Lossless District</strong>: PFC, ECN and congestion</li>
+    <li><strong>Switch Yard</strong>: switch configuration</li>
+    <li><strong>Storage Bay</strong>: storage networking at scale</li>
+    <li><strong>Cluster Town</strong>: running VMs and clusters over RDMA</li>
+  </ul>
+
+  <h2>How code looks in a post</h2>
+  <pre><code># example: put commands or config here
+show interface ethernet 1/1 counters</code></pre>
+
+  <p class="note">This page is the template for every post. Copy it, rename it (for example <code>posts/tuning-pfc-and-ecn.html</code>), change the text, then set that post's <code>url</code> in <code>index.html</code> so its pin links here.</p>
+</article>
+
+<footer><div class="in"><a href="../">← Back to the map</a></div></footer>
+</body>
+</html>

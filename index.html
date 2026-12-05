@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog Map — notes on RDMA, lossless Ethernet and big clusters</title>
-<meta name="description" content="A map of posts on RoCE v2, PFC and ECN, switching, storage and cluster networking.">
+<meta name="description" content="A map of Bangalore with a pin for every post: RoCE v2, PFC and ECN, switching, storage and cluster networking.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,44 +17,28 @@
     --accent: #2563EB; --card: #FFFFFF; --shadow: 0 2px 6px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
   body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--land); overflow: hidden; }
   button, input, a { font: inherit; }
   a { color: var(--accent); }
 
   /* ---------- Map ---------- */
-  #map { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
-  #map.dragging { cursor: grabbing; }
-  #layer { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .25s ease; }
-  #layer.nodelay { transition: none; }
-  #layer svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .district { position: absolute; transform: translate(-50%, -50%) scale(var(--inv, 1)); transition: transform .25s ease; font-size: 12px; font-weight: 600;
-    letter-spacing: .08em; text-transform: uppercase; color: #5B5A55; white-space: nowrap; pointer-events: none; }
-  .district.water { color: #2B5F86; }
-  .pin { position: absolute; width: 44px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
-    transform: translate(-50%, -92%) scale(var(--inv, 1)); transform-origin: 50% 92%; transition: transform .25s ease; z-index: 2; }
-  .pin svg { display: block; margin: 4px auto 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
-  .pin .lbl { position: absolute; left: 38px; top: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
+  #map { position: fixed; inset: 0; background: var(--land); }
+  .pin { width: 30px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .pin svg { display: block; transform-origin: 50% 100%; transition: transform .2s ease; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .pin:hover svg, .pin:focus-visible svg { transform: scale(1.12); }
+  .pin.sel svg { transform: scale(1.3); }
+  .pin .lbl { position: absolute; left: 34px; top: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
-  .pin:hover, .pin:focus-visible { transform: translate(-50%, -92%) scale(calc(var(--inv, 1) * 1.12)); z-index: 4; }
-  .pin.sel { transform: translate(-50%, -92%) scale(calc(var(--inv, 1) * 1.3)); z-index: 5; }
   .pin.sel .lbl { font-weight: 700; }
-  .pin.dot { width: 44px; height: 44px; transform: translate(-50%, -50%) scale(var(--inv, 1)); transform-origin: 50% 50%; }
-  .pin.dot svg { margin: 8px auto 0; filter: none; overflow: visible; }
-  .pin.dot:hover, .pin.dot:focus-visible { transform: translate(-50%, -50%) scale(calc(var(--inv, 1) * 1.12)); }
-  .pin.dot.sel { transform: translate(-50%, -50%) scale(calc(var(--inv, 1) * 1.25)); }
-  .pin.dot .lbl { left: 40px; top: 13px; }
+  .pin.dot { width: 28px; height: 28px; }
+  .pin.dot svg { overflow: visible; filter: none; transform-origin: 50% 50%; }
+  .pin.dot .lbl { left: 34px; top: 5px; }
   .pin[hidden] { display: none; }
-  .street { position: absolute; transform: translate(-50%, -50%) scale(var(--inv, 1)); font-size: 11px; font-weight: 500; color: #6B6A64;
-    white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .25s ease, transform .25s ease;
-    text-shadow: 0 0 3px var(--land), 0 0 3px var(--land); }
-  .street.v { transform: translate(-50%, -50%) rotate(-90deg) scale(var(--inv, 1)); }
-  .street.hw { transform: translate(-50%, -50%) rotate(-34deg) scale(var(--inv, 1)); color: #7A5A12; }
-  #layer.detail .street { opacity: 1; }
-  #layer.nodelay .pin, #layer.nodelay .district, #layer.nodelay .street { transition: none; }
   .pulse { animation: pulse 2s ease-out infinite; transform-origin: 14px 14px; }
   @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } #layer, .pin { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .pin svg { transition: none; } }
+  .maplibregl-ctrl-attrib { font-family: Inter, system-ui, sans-serif; }
 
   /* ---------- Top bar ---------- */
   #top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 10px;
@@ -61,7 +47,7 @@
   .search { width: min(380px, 100%); height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px;
     background: var(--card); border-radius: 24px; box-shadow: var(--shadow); }
   .search label { position: absolute; left: -9999px; }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 15px; background: none; color: var(--ink); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: none; color: var(--ink); }
   .search input::placeholder { color: var(--muted); }
   .iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%;
     color: var(--muted); cursor: pointer; }
@@ -109,20 +95,13 @@
   .toggle { display: none; }
 
   /* ---------- Map controls ---------- */
-  .ctrls { position: fixed; right: 16px; bottom: 32px; z-index: 8; display: flex; flex-direction: column; gap: 10px; }
+  .ctrls { position: fixed; right: 16px; bottom: 48px; z-index: 8; display: flex; flex-direction: column; gap: 10px; }
   .ctrl { width: 44px; background: var(--card); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
   .ctrl button { width: 44px; height: 44px; border: 0; background: none; color: #3C4043; display: grid; place-items: center; cursor: pointer; }
   .ctrl button + button { border-top: 1px solid var(--line); }
   .ctrl button:hover { background: #F1F3F4; }
   .ctrl button:disabled { color: #BDC1C6; cursor: default; background: none; }
-  .zlevel { position: fixed; right: 16px; bottom: 180px; z-index: 8; font-size: 12px; font-weight: 600; color: #3C4043; background: var(--card);
-    padding: 4px 8px; border-radius: 6px; box-shadow: var(--shadow); opacity: 0; transition: opacity .3s ease; pointer-events: none; }
-  .zlevel.show { opacity: 1; }
-  .scale { position: fixed; right: 72px; bottom: 32px; z-index: 8; font-size: 11px; color: #3C4043; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
-  .scale i { display: block; width: 72px; height: 6px; border: 2px solid #3C4043; border-top: 0; }
-  .credit { position: fixed; right: 0; bottom: 0; z-index: 8; font-size: 11px; color: #3C4043; background: rgba(255,255,255,.8); padding: 2px 8px; }
-
+  @media (min-width: 721px) and (max-width: 1000px) { #panel { top: 128px; } }   /* chips wrap to a second row here */
   @media (max-width: 720px) {
     .about span { display: none; }
     .about { padding: 0 6px; }
@@ -132,40 +111,16 @@
     .toggle { display: flex; justify-content: center; padding: 6px 0 0; }
     .toggle button { width: 100%; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
     .toggle i { width: 40px; height: 4px; border-radius: 2px; background: #DADCE0; display: block; }
-    .ctrls { bottom: calc(40% + 16px); }
-    .zlevel { bottom: calc(40% + 170px); }
-    .scale, .pin .lbl { display: none; }
+    .ctrls { bottom: calc(40% + 48px); }
+    .maplibregl-ctrl-bottom-right { bottom: 40%; }
+    .pin .lbl { display: none; }
     .pin.sel .lbl { display: block; }
   }
 </style>
 </head>
 <body>
 
-<div id="map" aria-label="Map of blog posts">
-  <div id="layer">
-    <svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-      <rect width="1000" height="600" fill="var(--land)"/>
-      <path d="M590 320H690V400H590Z" fill="var(--park)"/>
-      <path d="M380 430H470V500H380Z" fill="var(--park)"/>
-      <path d="M860 60H960V150H860Z" fill="var(--park)"/>
-      <path d="M640 600C700 520 760 500 840 470C900 450 960 420 1000 400V600Z" fill="var(--water)"/>
-      <path d="M0 520C150 500 260 560 400 545C520 532 580 570 640 600" stroke="var(--water)" stroke-width="16" fill="none" vector-effect="non-scaling-stroke"/>
-      <g stroke="#FFFFFF" stroke-width="4" vector-effect="non-scaling-stroke" fill="none">
-        <path d="M350 0V600M450 0V600M550 0V600M650 0V560M850 0V440M950 0V400" vector-effect="non-scaling-stroke"/>
-        <path d="M300 100H1000M300 300H1000M300 500H660" vector-effect="non-scaling-stroke"/>
-      </g>
-      <g fill="none">
-        <path d="M300 200H1000M300 400H820M500 0V560M750 0V490" stroke="var(--road-edge)" stroke-width="13" vector-effect="non-scaling-stroke"/>
-        <path d="M300 200H1000M300 400H820M500 0V560M750 0V490" stroke="var(--road)" stroke-width="10" vector-effect="non-scaling-stroke"/>
-        <path d="M300 600L1000 120" stroke="var(--hw-edge)" stroke-width="15" vector-effect="non-scaling-stroke"/>
-        <path d="M300 600L1000 120" stroke="var(--hw)" stroke-width="11" vector-effect="non-scaling-stroke"/>
-      </g>
-    </svg>
-    <div id="streets"></div>
-    <div id="districts"></div>
-    <div id="pins"></div>
-  </div>
-</div>
+<div id="map" aria-label="Map of Bangalore with a pin for every post"></div>
 
 <div id="top">
   <form class="search" role="search" onsubmit="return false">
@@ -186,7 +141,6 @@
 
 <aside id="panel" aria-live="polite"></aside>
 
-<div class="scale" aria-hidden="true"><span>100 Gb/s</span><i></i></div>
 <div class="ctrls">
   <div class="ctrl">
     <button type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -196,69 +150,51 @@
     <button type="button" id="home" aria-label="Reset map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   </div>
 </div>
-<div class="zlevel" id="zlevel" aria-live="polite"></div>
-<div class="credit">Map of this blog · not to scale</div>
-
 <script>
 /* =========================================================
    EDIT YOUR BLOG HERE
-   - topics: the "neighbourhoods" on the map
-   - posts:  one entry per post. x / y are % positions on the map.
-             url: the page for the post. Leave url empty ("") for
-             posts you haven't written yet — they show "Coming soon".
+   - topics: one per area of Bangalore (district = the area name)
+   - posts:  one entry per post. lng / lat are its place on the map
+             (right-click a spot on openstreetmap.org → "Show address"
+             to get coordinates). url: the page for the post. Leave
+             url empty ("") for posts you haven't written yet.
    ========================================================= */
 const topics = {
-  about:   { name: 'About',     district: 'Packet Park',       color: '#2563EB' },
-  roce:    { name: 'RoCE v2',   district: 'RDMA Quarter',      color: '#1D4ED8' },
-  pfc:     { name: 'PFC & ECN', district: 'Lossless District', color: '#C2410C' },
-  switch:  { name: 'Switching', district: 'Switch Yard',       color: '#7C3AED' },
-  storage: { name: 'Storage',   district: 'Storage Bay',       color: '#0E7490' },
-  cluster: { name: 'Clusters',  district: 'Cluster Town',      color: '#15803D' }
+  about:   { name: 'About',     district: 'Koramangala',     color: '#2563EB' },
+  roce:    { name: 'RoCE v2',   district: 'Electronic City', color: '#1D4ED8' },
+  pfc:     { name: 'PFC & ECN', district: 'HSR Layout',      color: '#C2410C' },
+  switch:  { name: 'Switching', district: 'Whitefield',      color: '#7C3AED' },
+  storage: { name: 'Storage',   district: 'Bellandur',       color: '#0E7490' },
+  cluster: { name: 'Clusters',  district: 'Hebbal',          color: '#15803D' }
 };
-
-const districtLabels = [
-  { text: 'RDMA Quarter',      x: 43, y: 21 },
-  { text: 'Lossless District', x: 64, y: 13 },
-  { text: 'Switch Yard',       x: 84, y: 28 },
-  { text: 'Packet Park',       x: 64, y: 60 },
-  { text: 'Cluster Town',      x: 46, y: 64 },
-  { text: 'Storage Bay',       x: 86, y: 88, water: true }
-];
-
-// Street names that appear when you zoom in (purely decorative — rename freely)
-const streets = [
-  { text: 'Fabric Road',       x: 66, y: 33 },
-  { text: 'Congestion Avenue', x: 66, y: 66.5 },
-  { text: 'Queue Lane',        x: 40, y: 16.5 },
-  { text: 'Buffer Street',     x: 85, y: 50 },
-  { text: 'Spine Street',      x: 50, y: 22, v: true },
-  { text: 'Leaf Street',       x: 75, y: 56, v: true },
-  { text: 'Highway 100G',      x: 70, y: 32.5, hw: true }
-];
 
 const posts = [
   { id: 'about', topic: 'about', short: 'Start here', title: 'Start here: a Raspberry Pi, four hard drives and 4:30 a.m.',
-    blurb: 'A simple home lab plan, a forgotten password, dark Ethernet lights, low voltage and a VM that saved the night.', x: 58, y: 47, url: 'posts/start-here.html' },
+    blurb: 'A simple home lab plan, a forgotten password, dark Ethernet lights, low voltage and a VM that saved the night.', lng: 77.6245, lat: 12.9345, url: 'posts/start-here.html' },
   { id: 'post-2', topic: 'roce', short: 'Post #2', title: 'Post #2: I promise it is coming',
-    blurb: 'Pinky promise. Right after I remember the password I set for it.', x: 40, y: 31, url: '' },
+    blurb: 'Pinky promise. Right after I remember the password I set for it.', lng: 77.6600, lat: 12.8455, url: '' },
   { id: 'post-3', topic: 'roce', short: 'Post #3', title: 'Post #3: third time is the lucky one',
-    blurb: 'Post #2 might not make it. This one will. Probably.', x: 46, y: 38, url: '' },
+    blurb: 'Post #2 might not make it. This one will. Probably.', lng: 77.6790, lat: 12.8405, url: '' },
   { id: 'post-4', topic: 'pfc', short: 'Post #4', title: 'Post #4: paused',
-    blurb: 'This post received a PFC pause frame. It resumes when the buffers drain.', x: 61, y: 23, url: '' },
+    blurb: 'This post received a PFC pause frame. It resumes when the buffers drain.', lng: 77.6390, lat: 12.9125, url: '' },
   { id: 'post-5', topic: 'pfc', short: 'Post #5', title: 'Post #5: stuck in congestion',
-    blurb: 'ECN marked it. It is slowing down on purpose. Totally on purpose.', x: 68, y: 29, url: '' },
+    blurb: 'ECN marked it. It is slowing down on purpose. Totally on purpose.', lng: 77.6500, lat: 12.9055, url: '' },
   { id: 'post-6', topic: 'switch', short: 'Post #6', title: 'Post #6: still booting',
-    blurb: 'Plugged the HDMI in after boot. Again. Give it four minutes.', x: 84, y: 39, url: '' },
+    blurb: 'Plugged the HDMI in after boot. Again. Give it four minutes.', lng: 77.7500, lat: 12.9698, url: '' },
   { id: 'post-7', topic: 'storage', short: 'Post #7', title: 'Post #7: copying at 15 MB/s',
-    blurb: 'Currently being rsynced to an NTFS drive. See you in a few weeks.', x: 80, y: 75, url: '' },
+    blurb: 'Currently being rsynced to an NTFS drive. See you in a few weeks.', lng: 77.6790, lat: 12.9295, url: '' },
   { id: 'post-8', topic: 'cluster', short: 'Post #8', title: 'Post #8: exists in theory',
-    blurb: 'Much like the Wi-Fi on that Raspberry Pi.', x: 50, y: 70, url: '' }
+    blurb: 'Much like the Wi-Fi on that Raspberry Pi.', lng: 77.5970, lat: 13.0358, url: '' }
 ];
+
+// Map look: only roads and lakes are kept from the OpenStreetMap style.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+const LAND = '#EEEBE3', WATER = '#A9D3F2', ROAD = '#FFFFFF', ROAD_EDGE = '#D9D4C7', HIGHWAY = '#F6D27A', HIGHWAY_EDGE = '#E3B04B';
 /* ================= end of editable section ================= */
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { topic: 'all', q: '', sel: null, zoom: 1, tx: 0, ty: 0 };
+const state = { topic: 'all', q: '', sel: null };
 
 const pinSvg = (color) => `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 2 24 2 15A13 13 0 0 1 28 15C28 24 15 39 15 39Z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`;
 const dotSvg = (color) => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle class="pulse" cx="14" cy="14" r="12" fill="${color}" opacity=".35"/><circle cx="14" cy="14" r="8" fill="${color}" stroke="#fff" stroke-width="3"/></svg>`;
@@ -271,17 +207,7 @@ function matches(p) {
   return inTopic && inQuery;
 }
 
-function renderStatic() {
-  $('#districts').innerHTML = districtLabels.map((d) =>
-    `<div class="district${d.water ? ' water' : ''}" style="left:${d.x}%;top:${d.y}%">${esc(d.text)}</div>`).join('');
-  $('#streets').innerHTML = streets.map((st) =>
-    `<div class="street${st.v ? ' v' : ''}${st.hw ? ' hw' : ''}" style="left:${st.x}%;top:${st.y}%">${esc(st.text)}</div>`).join('');
-  $('#pins').innerHTML = posts.map((p) => {
-    const t = topics[p.topic];
-    const dot = p.topic === 'about';
-    return `<button class="pin${dot ? ' dot' : ''}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%" aria-label="${esc(p.title)}">
-      ${dot ? dotSvg(t.color) : pinSvg(t.color)}<span class="lbl">${esc(p.short)}</span></button>`;
-  }).join('');
+function renderChips() {
   const chipTopics = Object.entries(topics).filter(([k]) => k !== 'about');
   $('#chips').innerHTML = [`<button class="chip" data-topic="all">All posts</button>`]
     .concat(chipTopics.map(([k, t]) => `<button class="chip" data-topic="${k}"><span class="sw" style="background:${t.color}"></span>${esc(t.name)}</button>`)).join('');
@@ -300,6 +226,7 @@ function render() {
     const p = posts.find((x) => x.id === el.dataset.id);
     el.hidden = !(matches(p) || state.sel === p.id);
     el.classList.toggle('sel', state.sel === p.id);
+    el.style.zIndex = state.sel === p.id ? 3 : (p.topic === 'about' ? 2 : 1);
   });
   document.querySelectorAll('.chip').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.topic === state.topic)));
   $('#clear').hidden = !state.q;
@@ -345,125 +272,67 @@ function select(id, fly) {
   if (fly && id) flyTo(posts.find((p) => p.id === id));
 }
 
-/* ---------- pan & zoom ---------- */
-const MIN_Z = 1, MAX_Z = 3, START_Z = 1.4;
-const layer = $('#layer'), map = $('#map');
-let zlTimer;
-function panelWidth() { return map.clientWidth > 720 ? 396 : 0; }
-function applyView(animate = true) {
-  layer.classList.toggle('nodelay', !animate);
-  layer.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
-  layer.style.setProperty('--inv', 1 / state.zoom);      // keeps pins & labels the same size
-  layer.classList.toggle('detail', state.zoom >= 1.9);    // street names appear when zoomed in
-  $('#zin').disabled = state.zoom >= MAX_Z - 0.01;
-  $('#zout').disabled = state.zoom <= MIN_Z + 0.01;
-  const zl = $('#zlevel');
-  zl.textContent = Math.round(state.zoom * 100) + '%';
-  zl.classList.add('show'); clearTimeout(zlTimer); zlTimer = setTimeout(() => zl.classList.remove('show'), 900);
+/* ---------- map ---------- */
+const isPhone = () => window.innerWidth <= 720;
+function padding() {   // keep pins clear of the search bar, the side panel and the bottom sheet
+  const top = $('#top').getBoundingClientRect().bottom + 56;   // room for a pin's height
+  if (!isPhone()) return { top, left: 396 + 48, right: 80, bottom: 48 };
+  const sheet = window.innerHeight - $('#panel').getBoundingClientRect().top;
+  return { top, left: 40, right: 40, bottom: Math.max(48, sheet + 32) };
 }
-function phoneInsets() {   // on phones the search bar covers the top and the sheet covers the bottom
-  if (map.clientWidth > 720) return { top: 0, bottom: 0 };
-  const top = $('#top').getBoundingClientRect().bottom;
-  const pr = $('#panel').getBoundingClientRect();
-  return { top, bottom: Math.max(0, map.clientHeight - pr.top) };
-}
-function clampView() {
-  const w = map.clientWidth, h = map.clientHeight, ins = phoneInsets();
-  state.tx = Math.min(0, Math.max(w - w * state.zoom, state.tx));
-  state.ty = Math.min(ins.top, Math.max(h - ins.bottom - h * state.zoom, state.ty));
-}
-function zoomAt(newZoom, cx, cy, animate = true) {
-  newZoom = Math.max(MIN_Z, Math.min(MAX_Z, newZoom));
-  const k = newZoom / state.zoom;
-  state.tx = cx - (cx - state.tx) * k;
-  state.ty = cy - (cy - state.ty) * k;
-  state.zoom = newZoom;
-  clampView(); applyView(animate);
-}
-function viewCenter() {   // centre of the part of the map not covered by the panel
-  const w = map.clientWidth, h = map.clientHeight, pw = panelWidth();
-  if (pw) return { x: pw + (w - pw) / 2, y: h / 2 };
-  const ins = phoneInsets();
-  return { x: w / 2, y: ins.top + (h - ins.top - ins.bottom) / 2 };
-}
-function centerOn(px, py, zoom) {  // px/py: % position on the map
-  const w = map.clientWidth, h = map.clientHeight, c = viewCenter();
-  state.zoom = zoom;
-  state.tx = c.x - (px / 100) * w * zoom;
-  state.ty = c.y - (py / 100) * h * zoom;
-  clampView(); applyView();
-}
-function flyTo(p) { centerOn(p.x, p.y, Math.max(state.zoom, 2)); }
-function resetView() { if (map.clientWidth > 720) centerOn(64, 46, START_Z); else centerOn(62, 49, 1); }  // phones: centre the pins above the sheet
+const allBounds = () => posts.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds([posts[0].lng, posts[0].lat], [posts[0].lng, posts[0].lat]));
 
-const zoomStep = (dir) => { const c = viewCenter(); zoomAt(state.zoom * (dir > 0 ? 1.5 : 1 / 1.5), c.x, c.y); };
-$('#zin').onclick = () => zoomStep(1);
-$('#zout').onclick = () => zoomStep(-1);
-$('#home').onclick = () => { select(null); resetView(); };
-
-// mouse wheel / trackpad pinch
-map.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  const f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
-  zoomAt(state.zoom * f, e.clientX, e.clientY, false);
-}, { passive: false });
-
-// double-click to zoom in (shift + double-click to zoom out)
-map.addEventListener('dblclick', (e) => {
-  if (e.target.closest('.pin')) return;
-  zoomAt(state.zoom * (e.shiftKey ? 1 / 1.5 : 1.5), e.clientX, e.clientY);
-});
-
-// drag to pan, two-finger pinch to zoom
-const pointers = new Map();
-let drag = null, pinch = null;
-map.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.pin')) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  map.setPointerCapture(e.pointerId);
-  if (pointers.size === 1) {
-    drag = { x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty };
-    map.classList.add('dragging');
-  } else if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: state.zoom };
-    drag = null;
+async function roadsAndLakes() {   // download the OpenStreetMap style and keep only land, lakes and roads
+  const style = await fetch(STYLE_URL).then((r) => r.json());
+  style.layers = style.layers.filter((l) =>
+    l.type === 'background' ||
+    (l['source-layer'] === 'water' && l.type === 'fill') ||
+    (l['source-layer'] === 'transportation' && l.type === 'line' && !/rail/.test(l.id)));
+  for (const l of style.layers) {
+    if (l.type === 'background') l.paint = { 'background-color': LAND };
+    if (l['source-layer'] === 'water') l.paint = { 'fill-color': WATER };
+    if (l['source-layer'] === 'transportation') {   // white streets, yellow highways
+      const hw = /motorway/.test(l.id), edge = /casing/.test(l.id);
+      l.paint['line-color'] = hw ? (edge ? HIGHWAY_EDGE : HIGHWAY) : (edge ? ROAD_EDGE : ROAD);
+    }
   }
-});
-map.addEventListener('pointermove', (e) => {
-  if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    zoomAt(pinch.z * (d / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2, false);
-  } else if (drag) {
-    state.tx = drag.tx + e.clientX - drag.x; state.ty = drag.ty + e.clientY - drag.y;
-    clampView(); applyView(false);
-  }
-});
-const endPointer = (e) => {
-  pointers.delete(e.pointerId);
-  if (pointers.size < 2) pinch = null;
-  if (pointers.size === 0) { drag = null; map.classList.remove('dragging'); }
-};
-map.addEventListener('pointerup', endPointer); map.addEventListener('pointercancel', endPointer);
+  style.sources = { openmaptiles: style.sources.openmaptiles };
+  delete style.sprite;
+  return style;
+}
 
-// keyboard: + / - to zoom, arrows to pan (ignored while typing in search)
-document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea')) return;
-  if (e.key === '+' || e.key === '=') { zoomStep(1); e.preventDefault(); }
-  else if (e.key === '-' || e.key === '_') { zoomStep(-1); e.preventDefault(); }
-  else if (e.key.startsWith('Arrow') && !e.target.closest('button')) {
-    const step = 80;
-    if (e.key === 'ArrowLeft') state.tx += step;
-    if (e.key === 'ArrowRight') state.tx -= step;
-    if (e.key === 'ArrowUp') state.ty += step;
-    if (e.key === 'ArrowDown') state.ty -= step;
-    clampView(); applyView(); e.preventDefault();
+let map;
+function flyTo(p) { if (!map) return; map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 14), padding: padding(), duration: 900 }); }
+function resetView(animate = true) { map.fitBounds(allBounds(), { padding: padding(), maxZoom: 13, duration: animate ? 700 : 0 }); }
+
+async function startMap() {
+  let style;
+  try { style = await roadsAndLakes(); } catch (e) { style = STYLE_URL; }   // fall back to the full style
+  map = new maplibregl.Map({
+    container: 'map', style,
+    bounds: allBounds(), fitBoundsOptions: { padding: padding(), maxZoom: 13 },
+    maxBounds: [[77.0, 12.4], [78.2, 13.6]], minZoom: 9.5, maxZoom: 17,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: { compact: true }
+  });
+  map.touchZoomRotate.disableRotation();
+  map.once('load', () => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));   // start with the credit folded into its (i) button
+  for (const p of posts) {
+    const t = topics[p.topic], dot = p.topic === 'about';
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'pin' + (dot ? ' dot' : ''); el.dataset.id = p.id;
+    el.setAttribute('aria-label', p.title);
+    el.innerHTML = `${dot ? dotSvg(t.color) : pinSvg(t.color)}<span class="lbl">${esc(p.short)}</span>`;
+    new maplibregl.Marker({ element: el, anchor: dot ? 'center' : 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
   }
-});
-window.addEventListener('resize', () => { clampView(); applyView(false); });
+  render();
+  const fromHash = location.hash.slice(1);
+  if (posts.some((p) => p.id === fromHash)) map.once('load', () => select(fromHash, true));
+}
+
+$('#zin').onclick = () => map && map.zoomIn();
+$('#zout').onclick = () => map && map.zoomOut();
+$('#home').onclick = () => { select(null); map && resetView(); };
 
 /* ---------- events ---------- */
 document.addEventListener('click', (e) => {
@@ -476,7 +345,7 @@ document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]');
   if (!act) return;
   if (act.dataset.act === 'back') select(null);
-  if (act.dataset.act === 'toggle') { $('#panel').classList.toggle('collapsed'); clampView(); applyView(); }
+  if (act.dataset.act === 'toggle') $('#panel').classList.toggle('collapsed');
   if (act.dataset.act === 'share') {
     navigator.clipboard?.writeText(location.href).then(() => { act.textContent = 'Link copied'; setTimeout(() => (act.textContent = 'Copy link'), 1500); });
   }
@@ -486,11 +355,9 @@ $('#q').addEventListener('input', (e) => { state.q = e.target.value; state.sel =
 $('#clear').onclick = () => { $('#q').value = ''; state.q = ''; render(); $('#q').focus(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) select(null); });
 
-renderStatic();
-const fromHash = location.hash.slice(1);
-layer.classList.add('nodelay');
-if (posts.some((p) => p.id === fromHash)) select(fromHash, true); else { render(); resetView(); }
-requestAnimationFrame(() => { layer.classList.remove('nodelay'); $('#zlevel').classList.remove('show'); });
+renderChips();
+render();
+startMap();
 </script>
 </body>
 </html>

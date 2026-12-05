@@ -15,7 +15,7 @@
     --accent: #2563EB; --card: #FFFFFF; --shadow: 0 2px 6px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
   body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--land); overflow: hidden; }
   button, input, a { font: inherit; }
   a { color: var(--accent); }
@@ -61,7 +61,7 @@
   .search { width: min(380px, 100%); height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px;
     background: var(--card); border-radius: 24px; box-shadow: var(--shadow); }
   .search label { position: absolute; left: -9999px; }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 15px; background: none; color: var(--ink); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: none; color: var(--ink); }
   .search input::placeholder { color: var(--muted); }
   .iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%;
     color: var(--muted); cursor: pointer; }

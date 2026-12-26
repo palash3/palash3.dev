@@ -1,11 +1,13 @@
 # Blog Map
 
-A blog whose front page is a map of Bangalore, in the style of a map app. Topics are areas of the city and posts are pins. The map shows only roads and lakes, drawn from OpenStreetMap data served free by OpenFreeMap (no API key). It's plain HTML with no build step, so it runs on GitHub Pages as-is.
+A blog with a simple list of posts as its homepage, and a map of Bangalore in the style of a map app. On the map, topics are areas of the city and posts are pins. The map shows only roads and lakes, drawn from OpenStreetMap data served free by OpenFreeMap (no API key). It's plain HTML with no build step, so it runs on GitHub Pages as-is.
 
 ## Files
 
 ```
-index.html             the map front page (the list of posts lives in the script near the top)
+index.html             the homepage: banner, profile and list of posts
+map.html               the map (its list of posts lives in the script near the top)
+map-banner.jpg         still picture of the map, used as the homepage banner
 posts/start-here.html  first post, and the template for new posts
 .nojekyll              tells GitHub Pages to serve the files exactly as they are
 CNAME                  your custom domain (edit it, see below)
@@ -41,12 +43,13 @@ DNS changes can take anywhere from a few minutes to a few hours to work.
 ## Add a post
 
 1. Copy `posts/start-here.html` to a new file, for example `posts/tuning-pfc-and-ecn.html`, and write the post.
-2. In `index.html`, find the `posts` list near the top of the script and set that post's `url`:
+2. In `index.html`, add the post to the "Recent posts" list, or link its title if it's already there.
+3. In `map.html`, find the `posts` list near the top of the script and set that post's `url`:
    ```js
    { id: 'post-4', topic: 'pfc', ..., lng: 77.639, lat: 12.9125, url: 'posts/tuning-pfc-and-ecn.html' }
    ```
    Posts with an empty `url` show a "Coming soon" label.
-3. To add a new pin, add an entry to `posts`. `lng` and `lat` are its place on the map: right-click a spot on openstreetmap.org and choose *Show address* to get them.
-4. Commit and push. The site updates within a minute or two.
+4. To add a new pin, add an entry to `posts`. `lng` and `lat` are its place on the map: right-click a spot on openstreetmap.org and choose *Show address* to get them.
+5. Commit and push. The site updates within a minute or two.
 
-Every pin has its own link: `yoursite.com/#pfc-ecn` opens the map with that post selected.
+Every pin has its own link: `yoursite.com/map.html#post-4` opens the map with that post selected. The homepage banner is a still picture, so replace `map-banner.jpg` when you want new pins to show there.

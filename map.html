@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map of posts: Palash's blog</title>
+<meta name="description" content="A map of Bangalore with a pin for every post: RoCE v2, PFC and ECN, switching, storage and cluster networking.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --land: #EEEBE3; --park: #CFE6C2; --water: #A9D3F2; --road: #FFFFFF; --road-edge: #D9D4C7;
+    --hw: #F6D27A; --hw-edge: #E3B04B; --ink: #1F1F1F; --muted: #5F6368; --line: #E6E3DC;
+    --accent: #2563EB; --card: #FFFFFF; --shadow: 0 2px 6px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--land); overflow: hidden; }
+  button, input, a { font: inherit; }
+  a { color: var(--accent); }
+
+  /* ---------- Map ---------- */
+  #map { position: fixed; inset: 0; background: var(--land); }
+  .pin { width: 30px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .pin svg { display: block; transform-origin: 50% 100%; transition: transform .2s ease; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .pin:hover svg, .pin:focus-visible svg { transform: scale(1.12); }
+  .pin.sel svg { transform: scale(1.3); }
+  .pin .lbl { position: absolute; left: 34px; top: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+  .pin.sel .lbl { font-weight: 700; }
+  .pin.dot { width: 28px; height: 28px; }
+  .pin.dot svg { overflow: visible; filter: none; transform-origin: 50% 50%; }
+  .pin.dot .lbl { left: 34px; top: 5px; }
+  .pin[hidden] { display: none; }
+  .pulse { animation: pulse 2s ease-out infinite; transform-origin: 14px 14px; }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .pin svg { transition: none; } }
+  .maplibregl-ctrl-attrib { font-family: Inter, system-ui, sans-serif; }
+
+  /* ---------- Top bar ---------- */
+  #top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; pointer-events: none; z-index: 10; }
+  #top > * { pointer-events: auto; }
+  .search { width: min(380px, 100%); height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px;
+    background: var(--card); border-radius: 24px; box-shadow: var(--shadow); }
+  .search label { position: absolute; left: -9999px; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: none; color: var(--ink); }
+  .search input::placeholder { color: var(--muted); }
+  .iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%;
+    color: var(--muted); cursor: pointer; }
+  .iconbtn:hover { background: #F1F3F4; }
+  .iconbtn[hidden] { display: none; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: 18px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500;
+    white-space: nowrap; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .chip .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .chip[aria-pressed="true"] { background: #E8F0FE; border-color: #AECBFA; color: #174EA6; }
+  .about { position: fixed; top: 16px; right: 16px; z-index: 11; height: 44px; padding: 0 16px 0 6px; display: flex;
+    align-items: center; gap: 8px; border: 0; border-radius: 22px; background: var(--card); box-shadow: var(--shadow);
+    font-size: 14px; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .about .av { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+
+  /* ---------- Side panel ---------- */
+  #panel { position: fixed; top: 80px; left: 16px; bottom: 16px; width: min(380px, calc(100% - 32px)); z-index: 9;
+    background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow-y: auto; display: flex; flex-direction: column; }
+  #panel.collapsed { bottom: auto; height: 56px; overflow: hidden; }
+  .phead { padding: 20px 20px 12px; }
+  .phead h1, .phead h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; }
+  .homelink { display: inline-flex; align-items: center; min-height: 44px; margin-top: -12px; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .homelink:hover { text-decoration: underline; }
+  .phead p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .count { padding: 0 20px 8px; font-size: 13px; color: var(--muted); }
+  .item { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 14px 20px; border: 0; border-top: 1px solid var(--line);
+    background: none; text-align: left; cursor: pointer; color: var(--ink); }
+  .item:hover, .item:focus-visible { background: #F8F9FA; }
+  .item .t { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .item .s { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #F1F3F4; color: #3C4043; margin-left: 4px; vertical-align: 1px; }
+  .empty { padding: 24px 20px; color: var(--muted); font-size: 14px; }
+  .band { height: 132px; position: relative; display: flex; align-items: flex-end; padding: 16px 20px; color: #fff; flex: none; }
+  .band .d { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+  .band .close { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: rgba(0,0,0,.25); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .meta { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .blurb { font-size: 15px; line-height: 1.55; margin: 0 0 16px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 20px 20px; border-bottom: 1px solid var(--line); }
+  .btn { height: 40px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+    font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn[aria-disabled="true"] { background: #F1F3F4; border-color: #F1F3F4; color: #5F6368; cursor: default; }
+  .sub { padding: 16px 20px 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .toggle { display: none; }
+
+  /* ---------- Map controls ---------- */
+  .ctrls { position: fixed; right: 16px; bottom: 48px; z-index: 8; display: flex; flex-direction: column; gap: 10px; }
+  .ctrl { width: 44px; background: var(--card); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+  .ctrl button { width: 44px; height: 44px; border: 0; background: none; color: #3C4043; display: grid; place-items: center; cursor: pointer; }
+  .ctrl button + button { border-top: 1px solid var(--line); }
+  .ctrl button:hover { background: #F1F3F4; }
+  .ctrl button:disabled { color: #BDC1C6; cursor: default; background: none; }
+  @media (min-width: 721px) and (max-width: 1000px) { #panel { top: 128px; } }   /* chips wrap to a second row here */
+  @media (max-width: 720px) {
+    .about span { display: none; }
+    .about { padding: 0 6px; }
+    .search { width: calc(100% - 60px); }
+    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 40%; border-radius: 16px 16px 0 0; }
+    #panel.collapsed { height: 56px; max-height: 56px; }
+    .toggle { display: flex; justify-content: center; padding: 6px 0 0; }
+    .toggle button { width: 100%; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+    .toggle i { width: 40px; height: 4px; border-radius: 2px; background: #DADCE0; display: block; }
+    .ctrls { bottom: calc(40% + 48px); }
+    .maplibregl-ctrl-bottom-right { bottom: 40%; }
+    .pin .lbl { display: none; }
+    .pin.sel .lbl { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<div id="map" aria-label="Map of Bangalore with a pin for every post"></div>
+
+<div id="top">
+  <form class="search" role="search" onsubmit="return false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <label for="q">Search posts</label>
+    <input id="q" type="search" placeholder="Search posts" autocomplete="off">
+    <button type="button" class="iconbtn" id="clear" aria-label="Clear search" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div class="chips" id="chips" role="toolbar" aria-label="Filter by topic"></div>
+</div>
+
+<button class="about" id="aboutBtn" type="button">
+  <span class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+  <span>About</span>
+</button>
+
+<aside id="panel" aria-live="polite"></aside>
+
+<div class="ctrls">
+  <div class="ctrl">
+    <button type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  </div>
+  <div class="ctrl">
+    <button type="button" id="home" aria-label="Reset map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  </div>
+</div>
+<script>
+/* =========================================================
+   EDIT YOUR BLOG HERE
+   - topics: one per area of Bangalore (district = the area name)
+   - posts:  one entry per post. lng / lat are its place on the map
+             (right-click a spot on openstreetmap.org → "Show address"
+             to get coordinates). url: the page for the post. Leave
+             url empty ("") for posts you haven't written yet.
+   ========================================================= */
+const topics = {
+  about:   { name: 'About',     district: 'Koramangala',     color: '#2563EB' },
+  roce:    { name: 'RoCE v2',   district: 'Electronic City', color: '#1D4ED8' },
+  pfc:     { name: 'PFC & ECN', district: 'HSR Layout',      color: '#C2410C' },
+  switch:  { name: 'Switching', district: 'Whitefield',      color: '#7C3AED' },
+  storage: { name: 'Storage',   district: 'Bellandur',       color: '#0E7490' },
+  cluster: { name: 'Clusters',  district: 'Hebbal',          color: '#15803D' }
+};
+
+const posts = [
+  { id: 'about', topic: 'about', short: 'Start here', title: 'Start here: a Raspberry Pi, four hard drives and 4:30 a.m.',
+    blurb: 'A simple home lab plan, a forgotten password, dark Ethernet lights, low voltage and a VM that saved the night.', lng: 77.6245, lat: 12.9345, url: 'posts/start-here.html' },
+  { id: 'post-2', topic: 'roce', short: 'Post #2', title: 'Post #2: I promise it is coming',
+    blurb: 'Pinky promise. Right after I remember the password I set for it.', lng: 77.6600, lat: 12.8455, url: '' },
+  { id: 'post-3', topic: 'roce', short: 'Post #3', title: 'Post #3: third time is the lucky one',
+    blurb: 'Post #2 might not make it. This one will. Probably.', lng: 77.6790, lat: 12.8405, url: '' },
+  { id: 'post-4', topic: 'pfc', short: 'Post #4', title: 'Post #4: paused',
+    blurb: 'This post received a PFC pause frame. It resumes when the buffers drain.', lng: 77.6390, lat: 12.9125, url: '' },
+  { id: 'post-5', topic: 'pfc', short: 'Post #5', title: 'Post #5: stuck in congestion',
+    blurb: 'ECN marked it. It is slowing down on purpose. Totally on purpose.', lng: 77.6500, lat: 12.9055, url: '' },
+  { id: 'post-6', topic: 'switch', short: 'Post #6', title: 'Post #6: still booting',
+    blurb: 'Plugged the HDMI in after boot. Again. Give it four minutes.', lng: 77.7500, lat: 12.9698, url: '' },
+  { id: 'post-7', topic: 'storage', short: 'Post #7', title: 'Post #7: copying at 15 MB/s',
+    blurb: 'Currently being rsynced to an NTFS drive. See you in a few weeks.', lng: 77.6790, lat: 12.9295, url: '' },
+  { id: 'post-8', topic: 'cluster', short: 'Post #8', title: 'Post #8: exists in theory',
+    blurb: 'Much like the Wi-Fi on that Raspberry Pi.', lng: 77.5970, lat: 13.0358, url: '' }
+];
+
+// Map look: only roads and lakes are kept from the OpenStreetMap style.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+const LAND = '#EEEBE3', WATER = '#A9D3F2', ROAD = '#FFFFFF', ROAD_EDGE = '#D9D4C7', HIGHWAY = '#F6D27A', HIGHWAY_EDGE = '#E3B04B';
+/* ================= end of editable section ================= */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = { topic: 'all', q: '', sel: null };
+
+const pinSvg = (color) => `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 2 24 2 15A13 13 0 0 1 28 15C28 24 15 39 15 39Z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`;
+const dotSvg = (color) => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle class="pulse" cx="14" cy="14" r="12" fill="${color}" opacity=".35"/><circle cx="14" cy="14" r="8" fill="${color}" stroke="#fff" stroke-width="3"/></svg>`;
+
+function matches(p) {
+  const q = state.q.trim().toLowerCase();
+  const t = topics[p.topic];
+  const inTopic = state.topic === 'all' || p.topic === state.topic;
+  const inQuery = !q || [p.title, p.blurb, t.name, t.district].join(' ').toLowerCase().includes(q);
+  return inTopic && inQuery;
+}
+
+function renderChips() {
+  const chipTopics = Object.entries(topics).filter(([k]) => k !== 'about');
+  $('#chips').innerHTML = [`<button class="chip" data-topic="all">All posts</button>`]
+    .concat(chipTopics.map(([k, t]) => `<button class="chip" data-topic="${k}"><span class="sw" style="background:${t.color}"></span>${esc(t.name)}</button>`)).join('');
+}
+
+function listItem(p) {
+  const t = topics[p.topic];
+  return `<button class="item" data-id="${p.id}">
+    <span style="flex:none;margin-top:2px">${pinSvg(t.color).replace('width="30" height="40"', 'width="20" height="27"')}</span>
+    <span><span class="t">${esc(p.title)}</span>${p.url ? '' : '<span class="badge">Coming soon</span>'}
+    <span class="s" style="display:block">${esc(t.district)} · ${esc(t.name)}</span></span></button>`;
+}
+
+function render() {
+  document.querySelectorAll('.pin').forEach((el) => {
+    const p = posts.find((x) => x.id === el.dataset.id);
+    el.hidden = !(matches(p) || state.sel === p.id);
+    el.classList.toggle('sel', state.sel === p.id);
+    el.style.zIndex = state.sel === p.id ? 3 : (p.topic === 'about' ? 2 : 1);
+  });
+  document.querySelectorAll('.chip').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.topic === state.topic)));
+  $('#clear').hidden = !state.q;
+
+  const panel = $('#panel');
+  const toggle = `<div class="toggle"><button type="button" data-act="toggle" aria-label="Show or hide the list"><i></i></button></div>`;
+  const sp = posts.find((p) => p.id === state.sel);
+
+  if (sp) {
+    const t = topics[sp.topic];
+    const nearby = posts.filter((p) => p.topic === sp.topic && p.id !== sp.id);
+    const read = sp.url
+      ? `<a class="btn primary" href="${esc(sp.url)}">Read post</a>`
+      : `<span class="btn" aria-disabled="true">Coming soon</span>`;
+    panel.innerHTML = `${toggle}
+      <div class="band" style="background:${t.color}">
+        <div><div class="d">${esc(t.district)}</div><div style="font-size:15px;font-weight:600;margin-top:4px">${esc(t.name)}</div></div>
+        <button class="close" type="button" data-act="back" aria-label="Close and show all posts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="phead"><h2>${esc(sp.title)}</h2>
+        <div class="meta">${esc(t.name)}${sp.url ? '' : ' · Coming soon'}</div>
+        <p class="blurb" style="color:var(--ink)">${esc(sp.blurb)}</p></div>
+      <div class="actions">${read}
+        <button class="btn" type="button" data-act="back">All posts</button>
+        <button class="btn" type="button" data-act="share">Copy link</button></div>
+      ${nearby.length ? `<div class="sub">Also in ${esc(t.district)}</div>${nearby.map(listItem).join('')}` : ''}`;
+  } else {
+    const list = posts.filter(matches);
+    panel.innerHTML = `${toggle}
+      <div class="phead"><a class="homelink" href="index.html">← Home</a><h1>Explore the map</h1>
+        <p>Notes on RDMA, lossless Ethernet and running big clusters. Pick a pin, or browse the list.</p></div>
+      <div class="count">${list.length} ${list.length === 1 ? 'post' : 'posts'}${state.topic !== 'all' ? ' in ' + esc(topics[state.topic].name) : ''}</div>
+      ${list.length ? list.map(listItem).join('') : '<div class="empty">No posts match. Try another word or topic.</div>'}`;
+  }
+}
+
+function select(id, fly) {
+  state.sel = id;
+  $('#panel').classList.remove('collapsed');
+  history.replaceState(null, '', id ? '#' + id : location.pathname);
+  render();
+  if (fly && id) flyTo(posts.find((p) => p.id === id));
+}
+
+/* ---------- map ---------- */
+const isPhone = () => window.innerWidth <= 720;
+function padding() {   // keep pins clear of the search bar, the side panel and the bottom sheet
+  const top = $('#top').getBoundingClientRect().bottom + 56;   // room for a pin's height
+  if (!isPhone()) return { top, left: 396 + 48, right: 80, bottom: 48 };
+  const sheet = window.innerHeight - $('#panel').getBoundingClientRect().top;
+  return { top, left: 40, right: 40, bottom: Math.max(48, sheet + 32) };
+}
+const allBounds = () => posts.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds([posts[0].lng, posts[0].lat], [posts[0].lng, posts[0].lat]));
+
+async function roadsAndLakes() {   // download the OpenStreetMap style and keep only land, lakes and roads
+  const style = await fetch(STYLE_URL).then((r) => r.json());
+  style.layers = style.layers.filter((l) =>
+    l.type === 'background' ||
+    (l['source-layer'] === 'water' && l.type === 'fill') ||
+    (l['source-layer'] === 'transportation' && l.type === 'line' && !/rail/.test(l.id)));
+  for (const l of style.layers) {
+    if (l.type === 'background') l.paint = { 'background-color': LAND };
+    if (l['source-layer'] === 'water') l.paint = { 'fill-color': WATER };
+    if (l['source-layer'] === 'transportation') {   // white streets, yellow highways
+      const hw = /motorway/.test(l.id), edge = /casing/.test(l.id);
+      l.paint['line-color'] = hw ? (edge ? HIGHWAY_EDGE : HIGHWAY) : (edge ? ROAD_EDGE : ROAD);
+    }
+  }
+  style.sources = { openmaptiles: style.sources.openmaptiles };
+  delete style.sprite;
+  return style;
+}
+
+let map;
+function flyTo(p) { if (!map) return; map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 14), padding: padding(), duration: 900 }); }
+function resetView(animate = true) { map.fitBounds(allBounds(), { padding: padding(), maxZoom: 13, duration: animate ? 700 : 0 }); }
+
+async function startMap() {
+  let style;
+  try { style = await roadsAndLakes(); } catch (e) { style = STYLE_URL; }   // fall back to the full style
+  map = new maplibregl.Map({
+    container: 'map', style,
+    bounds: allBounds(), fitBoundsOptions: { padding: padding(), maxZoom: 13 },
+    maxBounds: [[77.0, 12.4], [78.2, 13.6]], minZoom: 9.5, maxZoom: 17,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: { compact: true }
+  });
+  map.touchZoomRotate.disableRotation();
+  map.once('load', () => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));   // start with the credit folded into its (i) button
+  for (const p of posts) {
+    const t = topics[p.topic], dot = p.topic === 'about';
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'pin' + (dot ? ' dot' : ''); el.dataset.id = p.id;
+    el.setAttribute('aria-label', p.title);
+    el.innerHTML = `${dot ? dotSvg(t.color) : pinSvg(t.color)}<span class="lbl">${esc(p.short)}</span>`;
+    new maplibregl.Marker({ element: el, anchor: dot ? 'center' : 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
+  }
+  render();
+  const fromHash = location.hash.slice(1);
+  if (posts.some((p) => p.id === fromHash)) map.once('load', () => select(fromHash, true));
+}
+
+$('#zin').onclick = () => map && map.zoomIn();
+$('#zout').onclick = () => map && map.zoomOut();
+$('#home').onclick = () => { select(null); map && resetView(); };
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const pin = e.target.closest('.pin');
+  if (pin) return select(pin.dataset.id, true);
+  const item = e.target.closest('.item');
+  if (item) return select(item.dataset.id, true);
+  const chip = e.target.closest('.chip');
+  if (chip) { state.topic = chip.dataset.topic; state.sel = null; history.replaceState(null, '', location.pathname); return render(); }
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  if (act.dataset.act === 'back') select(null);
+  if (act.dataset.act === 'toggle') $('#panel').classList.toggle('collapsed');
+  if (act.dataset.act === 'share') {
+    navigator.clipboard?.writeText(location.href).then(() => { act.textContent = 'Link copied'; setTimeout(() => (act.textContent = 'Copy link'), 1500); });
+  }
+});
+$('#aboutBtn').onclick = () => select('about', true);
+$('#q').addEventListener('input', (e) => { state.q = e.target.value; state.sel = null; render(); });
+$('#clear').onclick = () => { $('#q').value = ''; state.q = ''; render(); $('#q').focus(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) select(null); });
+
+renderChips();
+render();
+startMap();
+</script>
+</body>
+</html>
